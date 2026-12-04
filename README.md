@@ -2,6 +2,10 @@
 
 **Open the atlas: https://recursive-emergence.github.io/riemann-proof-atlas/**
 
+[![The whole proof as nested circles, with the reading guide beside it](img/atlas-whole.webp)](https://recursive-emergence.github.io/riemann-proof-atlas/)
+
+*The whole proof at once. Each circle is a declaration; pink dashed circles hold sub-proofs shared by several branches.*
+
 The whole short Lean proof of the Riemann hypothesis in one zoomable picture. All 26,824 declarations of
 the proof are circles on one canvas; a circle sits inside the result that owns it.
 
@@ -11,6 +15,10 @@ readable edition, prepared by Luke Sernau, of the Lean 4 proof announced by Leve
 2026. This repository contains no proof of its own. It is a map of that one.
 
 ## How to read it
+
+![Zoomed in: results with their sub-proofs, shared pools, definitions and the links between them](img/atlas-zoom.webp)
+
+*Zoomed in. Lines show which part of a level uses which.*
 
 - **A circle is a declaration.** Dots are single results and definitions. A circle with things inside is
   a result together with everything it owns.
