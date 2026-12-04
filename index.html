@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Riemann Proof Atlas</title>
+<meta name="description" content="The whole short Lean proof of the Riemann hypothesis as one zoomable picture: 26,824 declarations as nested circles, each inside the result that owns it, with shared sub-proofs between the branches that use them.">
+<meta property="og:title" content="Riemann Proof Atlas">
+<meta property="og:description" content="The whole short Lean proof of the Riemann hypothesis as one zoomable picture: 26,824 declarations as nested circles, each inside the result that owns it, with shared sub-proofs between the branches that use them.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600&display=swap">
+<style>
+/* One picture of the whole proof. Every declaration is a circle; a circle inside a circle is ownership
+   (used only inside that proof). Shared parts sit in dashed pink circles at the level where their users
+   meet. The canvas is the page; the side panel is the record of whatever is selected. */
+:root {
+  --bg: #f2f4f7; --panel: #ffffff; --line: #c8d0db; --fg: #17212f; --muted: #5b6779; --frame: #e7ebf1;
+  --link: #7a8698; --accent: #1f4f8f; --pool: #a82d8c; --pool-bg: #f7e4f2;
+  --u-bg: #d3eee8; --u-fg: #0c7468; --k-bg: #dbe8f7; --k-fg: #2a62a6; --q-bg: #fbe8c4; --q-fg: #a8540a;
+  --c0: #ffffff; --c1: #eef1f6; --ring: #b9c3d0; --n-res: #98a4b5; --n-st: #55627a; --n-def: #cfd6e1; --on-leaf: #ffffff;
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --serif: "Newsreader", Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171f; --panel: #1a212c; --line: #364252; --fg: #e6ebf2; --muted: #9aa7b8; --frame: #222b38;
+  --link: #8794a6; --accent: #8db8f0; --pool: #e58bcf; --pool-bg: #3a2134;
+  --u-bg: #12423c; --u-fg: #4cc2b1; --k-bg: #1b3557; --k-fg: #6ea4e6; --q-bg: #4a3410; --q-fg: #f0b660;
+  --c0: #1a212c; --c1: #222b38; --ring: #3f4c5f; --n-res: #7d8a9e; --n-st: #b9c3d1; --n-def: #3a4759; --on-leaf: #0e141c;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171f; --panel: #1a212c; --line: #364252; --fg: #e6ebf2; --muted: #9aa7b8; --frame: #222b38;
+  --link: #8794a6; --accent: #8db8f0; --pool: #e58bcf; --pool-bg: #3a2134;
+  --u-bg: #12423c; --u-fg: #4cc2b1; --k-bg: #1b3557; --k-fg: #6ea4e6; --q-bg: #4a3410; --q-fg: #f0b660;
+  --c0: #1a212c; --c1: #222b38; --ring: #3f4c5f; --n-res: #7d8a9e; --n-st: #b9c3d1; --n-def: #3a4759; --on-leaf: #0e141c;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1680px; margin: 0 auto; padding-block: 18px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 12px; }
+h1 { font-family: var(--serif); font-size: 1.6rem; line-height: 1.15; margin: 0; text-wrap: balance; }
+.lede { margin: 4px 0 0; color: var(--muted); max-width: 76ch; font-size: 14px; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.top > div { min-width: 0; flex: 1 1 420px; }
+.search { position: relative; flex: 0 1 360px; min-width: 0; }
+.search input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--panel); color: var(--fg); }
+input:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#hits { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; max-height: 340px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+#hits a { display: block; padding: 6px 12px; font-family: var(--mono); font-size: 12.5px; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+#hits a:hover, #hits a:focus { background: var(--frame); }
+#hits small { color: var(--muted); font-family: var(--sans); }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); }
+#crumbs { flex: 1 1 260px; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+#crumbs a { color: var(--accent); text-decoration: none; } #crumbs a:hover { text-decoration: underline; }
+#crumbs .sep { color: var(--link); }
+.btns { display: flex; gap: 6px; flex: 0 0 auto; }
+.btns button { font: inherit; font-size: 13px; min-width: 32px; height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--panel); color: var(--fg); cursor: pointer; white-space: nowrap; }
+.btns button:hover { border-color: var(--accent); }
+#box { position: relative; height: clamp(380px, 64vh, 720px); overflow: hidden; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+#cv:active { cursor: grabbing; }
+#status { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: var(--muted); padding: 0 20px; }
+#tip { position: absolute; z-index: 4; pointer-events: none; max-width: 300px; background: var(--fg); color: var(--panel); border-radius: 7px;
+  padding: 6px 9px; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+#tip code { font-family: var(--mono); font-size: 11px; opacity: .85; }
+.legend { display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--n-res); flex: 0 0 auto; }
+.dot.u { background: var(--u-fg); } .dot.k { background: var(--k-fg); } .dot.s { background: var(--n-st); } .dot.d { background: var(--n-def); border: 1px solid var(--ring); box-sizing: border-box; }
+.dot.q { background: var(--q-fg); } .dot.p { background: var(--pool-bg); border: 1.5px dashed var(--pool); box-sizing: border-box; width: 15px; height: 15px; }
+.ln { width: 20px; height: 0; border-top: 2px solid var(--link); flex: 0 0 auto; } .ln.p { border-color: var(--pool); } .ln.b { border-color: var(--accent); }
+#detail { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 13px; }
+#detail h2 { font-family: var(--mono); font-size: .98rem; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+#detail h2.serif { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }
+#detail h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+#detail p { margin: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.tag { border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; color: var(--muted); background: var(--bg); }
+.tag.st-u, .tag.st-c { background: var(--u-bg); color: var(--u-fg); border-color: var(--u-fg); }
+.tag.st-k { background: var(--k-bg); color: var(--k-fg); border-color: var(--k-fg); }
+.tag.st-q, .tag.st-x { background: var(--q-bg); color: var(--q-fg); border-color: var(--q-fg); }
+.tag a, .own a, .sec p a, .read a { color: var(--accent); }
+pre { margin: 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; max-height: 320px; overflow: auto; }
+.doc { white-space: pre-wrap; font-size: 14px; }
+.note { border-left: 3px solid var(--line); padding: 2px 0 2px 11px; font-size: 13.5px; margin-bottom: 8px; }
+.note b { font-weight: 600; } .note small { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-family: var(--mono); font-size: 11.5px; text-decoration: none; color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
+  padding: 1px 7px; background: var(--bg); overflow-wrap: anywhere; }
+.chip:hover { border-color: var(--accent); }
+.chip.st-u, .chip.st-c { background: var(--u-bg); border-color: var(--u-fg); } .chip.st-k { background: var(--k-bg); border-color: var(--k-fg); }
+.chip.st-q, .chip.st-x { background: var(--q-bg); border-color: var(--q-fg); }
+.chip small { color: var(--muted); font-family: var(--sans); margin-left: 5px; }
+.chip.def { border-style: dashed; } .chip.ttl { font-family: var(--sans); font-size: 12.5px; }
+.chip.pool { background: var(--pool-bg); border: 1px dashed var(--pool); font-family: var(--sans); font-size: 12.5px; }
+button.all { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--accent); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
+#detail .sec p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+.cov { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--frame); margin: 4px 0 8px; }
+.cov i { display: block; height: 100%; } .cov .u { background: var(--u-fg); } .cov .k { background: var(--k-fg); } .cov .s { background: var(--n-st); }
+#detail .read p { margin: 0 0 9px; font-size: 14px; color: var(--muted); } .read b { color: var(--fg); font-weight: 600; }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+#walk { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); background: var(--bg); font-size: 13px; }
+#walk[hidden] { display: none; }
+.w-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.btns button:disabled { opacity: .45; cursor: default; }
+#b-walk { border-color: var(--accent); color: var(--accent); font-weight: 500; }
+#w-pos { font-weight: 600; font-variant-numeric: tabular-nums; }
+.w-detail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); flex: 1 1 260px; }
+.w-detail input { width: 110px; accent-color: var(--accent); }
+#w-line { color: var(--muted); overflow-wrap: anywhere; } #w-line a { color: var(--accent); } #w-line b { color: var(--fg); font-weight: 600; }
+.walkout ol { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.walkout li { padding: 1px 0; overflow-wrap: anywhere; } .walkout li a { color: var(--accent); text-decoration: none; }
+.walkout li.cur a { color: var(--fg); font-weight: 600; } .walkout li small { color: var(--muted); margin-left: 5px; } .walkout li.gap { color: var(--muted); }
+@media (min-width: 1000px) {
+  .stage { grid-template-columns: minmax(0, 1fr) 400px; }
+  #box { height: clamp(460px, 78vh, 1100px); }
+  #detail { max-height: calc(clamp(460px, 78vh, 1100px) + 92px); overflow: auto; box-sizing: border-box; }
+}
+body { margin: 0; }
+[hidden] { display: none !important; }
+.foot { color: var(--muted); font-size: 12.5px; max-width: 120ch; } .foot p { margin: 0 0 6px; }
+.foot a { color: var(--accent); } .foot b { color: var(--fg); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>The whole proof in one picture</h1>
+      <p class="lede" id="lede">Every declaration of the short Lean proof of the Riemann hypothesis, drawn inside the result that owns it.</p>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Find a result or definition by name" autocomplete="off" aria-label="Find a declaration by name">
+      <div id="hits" hidden></div>
+    </div>
+  </div>
+  <div class="stage">
+    <section class="panel">
+      <div class="bar">
+        <nav id="crumbs" aria-label="Where the selection sits"></nav>
+        <div class="btns">
+          <button id="b-walk" title="Be led through the selected circle, stop by stop">Walk</button>
+          <button id="b-up" title="Select the circle around the current one">Up</button>
+          <button id="b-out" aria-label="Zoom out">−</button>
+          <button id="b-in" aria-label="Zoom in">+</button>
+          <button id="b-home">Whole proof</button>
+        </div>
+      </div>
+      <div id="walk" hidden>
+        <div class="w-row">
+          <div class="btns"><button id="w-prev">‹ Back</button><button id="w-play">Play</button><button id="w-next">Next ›</button></div>
+          <span id="w-pos"></span>
+          <label class="w-detail">Detail <input id="w-detail" type="range" min="1" max="6" step="1" value="2"> <span id="w-rule"></span></label>
+          <div class="btns"><button id="w-end">End walk</button></div>
+        </div>
+        <div id="w-line"></div>
+      </div>
+      <div id="box">
+        <canvas id="cv" role="img" aria-label="Nested circles: every declaration of the proof inside the result that owns it. Use the search box and the lists beside the picture to reach any of them."></canvas>
+        <div id="tip" hidden></div>
+        <div id="status">Loading the map of the proof…</div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="dot u"></i>understood</span><span><i class="dot k"></i>outlined</span><span><i class="dot s"></i>stated</span>
+        <span><i class="dot"></i>result, unread</span><span><i class="dot d"></i>definition</span><span><i class="dot q"></i>open question</span>
+        <span><i class="dot p"></i>shared between branches</span><span><i class="ln"></i>uses, inside one level</span>
+        <span><i class="ln p"></i>shares it, or uses the selection</span><span><i class="ln b"></i>the selection uses</span>
+      </div>
+    </section>
+    <aside class="panel" id="detail"></aside>
+  </div>
+  <footer class="foot">
+    <p><b>Source.</b> Built from <a href="https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207">lsernau/grh-lean at commit 72fead1</a>,
+    the short readable edition, prepared by Luke Sernau, of the Lean 4 proof of the Riemann hypothesis announced by Levent Alpöge in November 2026.
+    Lean statements and authors' comments are quoted from that repository (Apache License 2.0). Every link in the picture is read from the kernel export of that proof.</p>
+    <p><b>What is not from the source.</b> The colours, the short titles and the notes are a reading of the proof written by AI assistants (Claude). No expert has checked them,
+    and they are not part of the proof. <a href="https://github.com/Recursive-Emergence/riemann-proof-atlas">How this page is built</a>.</p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), TAU = Math.PI * 2;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = n => n.toLocaleString('en-US');
+  const KIND = { t: 'result', d: 'definition', y: 'type', f: 'structure field', i: 'instance' };
+  const STAT = { u: 'understood', c: 'checked', k: 'outlined', s: 'stated', q: 'open question', x: 'doubt', '-': 'not read' };
+  const cv = $('cv'), ctx = cv.getContext('2d'), box = $('box'), tip = $('tip');
+  let IX, MP, ROOT, NT, OPAR, MPAR, MKIDS, SYN = {}, OWN, CT, CU, CK, CS, PX, PY, PR, DEP;
+  let byId = new Map(), chunks = {}, lower = null, LISTS = [], C = {};
+  let W = 0, H = 0, dpr = 1, T = { k: 1, x: 0, y: 0 }, kMin = .1, kMax = 50, zoom, cvSel, queued = false;
+  let sel = -1, selRec = null, hover = -1, token = 0, walk = null, HASM;
+  const ORD = new Map(), WNAME = ['main line', 'major parts', 'parts', 'fine parts', 'every sub-proof', 'every declaration'], WDIV = [8, 30, 100, 400];
+
+  window.addEventListener('error', e => { const s = $('status'); s.hidden = false; s.textContent = 'Something went wrong while drawing the map: ' + e.message; });
+
+  const isT = i => i < ROOT && IX.kind[i] === 't';
+  const kindOf = i => i < ROOT ? (KIND[IX.kind[i].toLowerCase()] || 'declaration') : '';
+  function poolName(s, max) {
+    if (!s.s) return 'Shared by smaller groups of branches';
+    if (!s.s.length) return 'Shared outside the main branches';
+    return 'Shared by ' + s.s.map(b => short(s.br[b], max || 18)).join(' + ');
+  }
+  const nm = i => i <= ROOT ? IX.names[i] : SYN[i].t === 'pool' ? poolName(SYN[i], 40) : 'Definitions at the level of ' + short(SYN[i].owner, 40);
+  function short(i, max) {
+    max = max || 24; let s;
+    if (i > ROOT) s = SYN[i].t === 'pool' ? poolName(SYN[i]) : 'Definitions at this level';
+    else if (IX.titles[i]) s = IX.titles[i];
+    else { const p = IX.names[i].split('.'); s = p[p.length - 1]; if (s.length < 12 && p.length > 1) s = p[p.length - 2] + '.' + s; }
+    return s.length > max ? s.slice(0, Math.max(max - 1, 1)) + '…' : s;
+  }
+  const href = i => i < ROOT ? '#d' + IX.ids[i] : '#top';
+  const owns = i => OWN[i] ? 'owns ' + fmt(OWN[i]) : '';
+
+  async function boot() {
+    const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+    try { [IX, MP] = await Promise.all([get('data/index.json'), get('data/map.json')]); }
+    catch (e) { $('status').textContent = 'The map data could not be loaded (' + e.message + '). If you opened this page as a local file, serve the folder with a local web server instead.'; return; }
+    if (!window.d3) { $('status').textContent = 'The layout library could not be loaded, so the picture cannot be drawn.'; return; }
+    $('status').textContent = 'Laying out ' + fmt(IX.root) + ' declarations…';
+    await new Promise(r => setTimeout(r, 30));
+    ROOT = IX.root; OPAR = IX.par;
+    MKIDS = Array.from({ length: ROOT + 1 }, () => []); MPAR = OPAR.slice();
+    for (let i = 0; i < ROOT; i++) { MKIDS[OPAR[i]].push(i); byId.set(IX.ids[i], i); }
+    // the picture's tree: at wide levels, shared parts are gathered into one circle per set of sharing branches
+    const group = (X, members, info) => {
+      const id = MKIDS.length, s = new Set(members); SYN[id] = info; MKIDS.push(members.slice()); MPAR.push(X);
+      MKIDS[X] = MKIDS[X].filter(c => !s.has(c)); MKIDS[X].push(id); members.forEach(c => { MPAR[c] = id; }); return id;
+    };
+    for (const xs in MP.G) {
+      const X = +xs, g = MP.G[xs];
+      g.ids = g.pools.map(p => group(X, p.p, { t: 'pool', owner: X, s: p.s, br: g.br }));
+      const defs = MKIDS[X].filter(c => c < ROOT && !isT(c));
+      if (defs.length > 6) group(X, defs, { t: 'defs', owner: X });
+    }
+    NT = MKIDS.length;
+    OWN = new Int32Array(NT); CT = new Int32Array(NT); CU = new Int32Array(NT); CK = new Int32Array(NT); CS = new Int32Array(NT);
+    const order = [ROOT]; for (let h = 0; h < order.length; h++) for (const c of MKIDS[order[h]]) order.push(c);
+    HASM = new Uint8Array(NT);
+    for (let h = order.length - 1; h >= 0; h--) {
+      const v = order[h];
+      if (isT(v)) { CT[v]++; const s = IX.st[v]; if (s === 'u' || s === 'c') CU[v]++; else if (s === 'k') CK[v]++; else if (s === 's') CS[v]++; }
+      if (v < ROOT && IX.titles[v]) HASM[v] = 1;
+      if (v !== ROOT) { const p = MPAR[v]; if (HASM[v]) HASM[p] = 1; OWN[p] += OWN[v] + (v < ROOT ? 1 : 0); CT[p] += CT[v]; CU[p] += CU[v]; CK[p] += CK[v]; CS[p] += CS[v]; }
+    }
+    const hier = d3.hierarchy(ROOT, i => MKIDS[i]).sum(() => 1).sort((a, b) => b.value - a.value);
+    d3.pack().size([2000, 2000]).padding(d => 0.8 + 0.035 * Math.sqrt(d.value))(hier);
+    PX = new Float64Array(NT); PY = new Float64Array(NT); PR = new Float64Array(NT); DEP = new Int16Array(NT);
+    let leafR = 1; hier.each(d => { PX[d.data] = d.x; PY[d.data] = d.y; PR[d.data] = d.r; DEP[d.data] = d.depth; if (!d.children) leafR = d.r; });
+    kMax = 150 / leafR;
+    $('lede').textContent = `Every declaration of the short Lean proof of the Riemann hypothesis: ${fmt(ROOT)} circles, of which ${fmt(CT[ROOT])} are results. A circle sits inside the result that owns it. Read so far: ${fmt(CU[ROOT])} understood, ${fmt(CK[ROOT])} outlined, ${fmt(CS[ROOT])} stated.`;
+    readTheme();
+    zoom = d3.zoom().on('zoom', e => { T = e.transform; tip.hidden = true; request(); });
+    cvSel = d3.select(cv).call(zoom).on('dblclick.zoom', null);
+    new ResizeObserver(sized).observe(box); sized();
+    $('status').hidden = true;
+    window.addEventListener('hashchange', route); route(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(request);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { readTheme(); request(); });
+    new MutationObserver(() => { readTheme(); request(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+  function readTheme() {
+    const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+    C = { panel: v('--panel'), c0: v('--c0'), c1: v('--c1'), ring: v('--ring'), fg: v('--fg'), muted: v('--muted'), link: v('--link'), accent: v('--accent'),
+      pool: v('--pool'), poolbg: v('--pool-bg'), ubg: v('--u-bg'), ufg: v('--u-fg'), kbg: v('--k-bg'), kfg: v('--k-fg'), qbg: v('--q-bg'), qfg: v('--q-fg'),
+      res: v('--n-res'), st: v('--n-st'), def: v('--n-def'), on: v('--on-leaf') };
+  }
+  function sized() {
+    const r = box.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+    if (!w || !h || (w === W && h === H)) return;
+    const first = !W, dx = (w - W) / 2, dy = (h - H) / 2; W = w; H = h;
+    dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (!PX) return;
+    kMin = Math.min(W, H) * 0.3 / PR[ROOT]; zoom.scaleExtent([kMin, kMax]);
+    if (first) fit(ROOT, false); else cvSel.call(zoom.translateBy, dx / T.k, dy / T.k);
+    draw();                                   // resizing clears the canvas, so repaint in the same task
+  }
+  function view(x, y, k, anim) {
+    k = Math.max(kMin, Math.min(kMax, k));
+    const t = d3.zoomIdentity.translate(W / 2 - x * k, H / 2 - y * k).scale(k);
+    (anim ? cvSel.transition().duration(700) : cvSel).call(zoom.transform, t);
+  }
+  function fit(i, anim) {
+    const c = MKIDS[i].length ? i : MPAR[i]; let k = Math.min(W, H) * 0.47 / PR[c], x = PX[c], y = PY[c];
+    if (c !== i && PR[i] * k < 16) { k = 16 / PR[i]; x = PX[i]; y = PY[i]; }
+    view(x, y, k, anim);
+  }
+  const request = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+
+  // ---------- drawing
+  function leafCol(i) {
+    if (i > ROOT) return SYN[i].t === 'pool' ? C.pool : C.def;
+    const s = IX.st[i];
+    return s === 'u' || s === 'c' ? C.ufg : s === 'k' ? C.kfg : s === 'q' || s === 'x' ? C.qfg : !isT(i) ? C.def : s === 's' ? C.st : C.res;
+  }
+  function boxCol(i) {
+    if (i > ROOT) return SYN[i].t === 'pool' ? [C.poolbg, C.pool, 1] : [C.c1, C.ring, 1];
+    const s = IX.st[i];
+    if (s === 'u' || s === 'c') return [C.ubg, C.ufg, 0]; if (s === 'k') return [C.kbg, C.kfg, 0]; if (s === 'q' || s === 'x') return [C.qbg, C.qfg, 0];
+    return [DEP[i] % 2 ? C.c1 : C.c0, C.ring, i < ROOT && !isT(i) ? 1 : 0];
+  }
+  function edge(ax, ay, ar, bx, by, br, head) {
+    const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L <= ar + br + 3) return;
+    const ux = dx / L, uy = dy / L, x1 = ax + ux * ar, y1 = ay + uy * ar, x2 = bx - ux * br, y2 = by - uy * br, G = L - ar - br;
+    const mx = (x1 + x2) / 2 - uy * G * 0.07, my = (y1 + y2) / 2 + ux * G * 0.07;
+    ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2);
+    if (head && G > 22) { const a = Math.atan2(y2 - my, x2 - mx);
+      ctx.moveTo(x2 - 7 * Math.cos(a - 0.42), y2 - 7 * Math.sin(a - 0.42)); ctx.lineTo(x2, y2); ctx.lineTo(x2 - 7 * Math.cos(a + 0.42), y2 - 7 * Math.sin(a + 0.42)); }
+  }
+  function wrapText(i, maxCh, maxLines) {
+    let s = i < ROOT && !IX.titles[i] ? IX.names[i].split('.').pop() : short(i, 200);
+    const parts = s.replace(/([_ ·])/g, '$1\u0000').split('\u0000'), lines = []; let cur = '';
+    for (const p of parts) { if ((cur + p).length <= maxCh) cur += p; else { if (cur) lines.push(cur); cur = p; } }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] += '…'; }
+    return lines.map(l => l.length > maxCh + 1 ? l.slice(0, Math.max(maxCh - 1, 1)) + '…' : l);
+  }
+  const inside = (t, a) => { for (let v = t; ; v = MPAR[v]) { if (v === a) return true; if (v === ROOT) return false; } };
+
+  function draw() {
+    queued = false; if (!PX || !W) return;
+    const k = T.k, tx = T.x, ty = T.y, sx = i => PX[i] * k + tx, sy = i => PY[i] * k + ty;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const batches = new Map(), labels = [], leafLabels = [], levels = [], wide = [], stack = [ROOT];
+    while (stack.length) {
+      const i = stack.pop(), r = PR[i] * k, cx = PX[i] * k + tx, cy = PY[i] * k + ty;
+      if (cx + r < 0 || cx - r > W || cy + r < 0 || cy - r > H) continue;
+      const kids = MKIDS[i];
+      if (!kids.length || r < 1.6) {
+        const col = leafCol(i); let b = batches.get(col); if (!b) batches.set(col, b = []); b.push(cx, cy, r);
+        if (r >= 17 && !kids.length) leafLabels.push(i, cx, cy, r);
+        continue;
+      }
+      const bc = boxCol(i); ctx.fillStyle = bc[0];
+      const far = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy));
+      if (far < r) ctx.fillRect(0, 0, W, H);
+      else {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+        if (r > 3) { ctx.strokeStyle = bc[1]; ctx.lineWidth = r < 9 ? 0.6 : bc[1] === C.ring ? 1 : 1.5; if (bc[2] && r > 9) ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); }
+      }
+      if (r >= 34) labels.push(i, cx, cy, r);
+      if (r >= 40) { if (MP.L[i]) levels.push(i); if (MP.G[i]) wide.push(i); }
+      for (let j = 0; j < kids.length; j++) stack.push(kids[j]);
+    }
+    for (const [col, b] of batches) {
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let j = 0; j < b.length; j += 3) { const r = b[j + 2];
+        if (r < 1.4) { const s = Math.max(r * 1.8, 1); ctx.rect(b[j] - s / 2, b[j + 1] - s / 2, s, s); } else { ctx.moveTo(b[j] + r, b[j + 1]); ctx.arc(b[j], b[j + 1], r, 0, TAU); } }
+      ctx.fill();
+      if (col === C.def) { ctx.strokeStyle = C.ring; ctx.lineWidth = 0.5; ctx.stroke(); }
+    }
+    // links between the parts of one level (each part stands for everything inside it)
+    ctx.lineWidth = 1; ctx.strokeStyle = C.link; ctx.globalAlpha = 0.6;
+    for (const X of levels) {
+      const L = MP.L[X], cand = [];
+      for (let j = 0; j < L.length && cand.length <= 1200; j += 2) {
+        const a = L[j], b = L[j + 1]; if (PR[a] * k < 4 || PR[b] * k < 4) continue;
+        const ax = sx(a), ay = sy(a), bx = sx(b), by = sy(b);
+        if ((ax < 0 || ax > W || ay < 0 || ay > H) && (bx < 0 || bx > W || by < 0 || by > H)) continue;
+        cand.push(a, b);
+      }
+      if (cand.length > 1200) continue;                       // too many to read: zoom in, or select one
+      ctx.beginPath(); for (let j = 0; j < cand.length; j += 2) { const a = cand[j], b = cand[j + 1]; edge(sx(a), sy(a), PR[a] * k, sx(b), sy(b), PR[b] * k, true); } ctx.stroke();
+    }
+    // which branches share each pool
+    for (const X of wide) {
+      const g = MP.G[X];
+      g.ids.forEach(pid => {
+        const s = SYN[pid].s; if (!s || !s.length || PR[pid] * k < 5) return;
+        const hot = sel === pid || s.some(b => g.br[b] === sel);
+        ctx.globalAlpha = hot ? 0.95 : 0.4; ctx.lineWidth = hot ? 2.4 : 1.5; ctx.strokeStyle = C.pool; ctx.beginPath();
+        s.forEach(b => { const br = g.br[b]; edge(sx(br), sy(br), PR[br] * k, sx(pid), sy(pid), PR[pid] * k, true); }); ctx.stroke();
+      });
+    }
+    // every direct use of the selection that leaves its own circle, and every user of it
+    if (sel >= 0 && sel < ROOT && selRec && selRec.i === sel) {
+      const r0 = Math.max(PR[sel] * k, 2), x0 = sx(sel), y0 = sy(sel);
+      ctx.globalAlpha = 0.75; ctx.lineWidth = 1.3;
+      ctx.strokeStyle = C.accent; ctx.beginPath(); let n = 0;
+      for (const t of selRec.d.u) { if (inside(t, sel) || ++n > 2500) continue; edge(x0, y0, r0, sx(t), sy(t), Math.max(PR[t] * k, 1.5), true); } ctx.stroke();
+      ctx.strokeStyle = C.pool; ctx.beginPath(); n = 0;
+      for (const u of selRec.d.ub) { if (inside(sel, u) || ++n > 2500) continue; edge(sx(u), sy(u), Math.max(PR[u] * k, 1.5), x0, y0, r0, true); } ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // names
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let j = 0; j < leafLabels.length; j += 4) {
+      const i = leafLabels[j], cx = leafLabels[j + 1], cy = leafLabels[j + 2], r = leafLabels[j + 3], fs = r >= 60 ? 12.5 : r >= 30 ? 11 : 9.5;
+      const lines = wrapText(i, Math.floor(1.72 * r / (fs * 0.56)), r >= 60 ? 5 : r >= 30 ? 3 : 2), col = leafCol(i);
+      ctx.font = `500 ${fs}px "IBM Plex Sans", sans-serif`; ctx.fillStyle = col === C.def ? C.fg : C.on;
+      lines.forEach((l, q) => ctx.fillText(l, cx, cy + (q - (lines.length - 1) / 2) * (fs + 2)));
+    }
+    const placed = [];
+    for (let j = 0; j < labels.length; j += 4) {
+      const i = labels[j], cx = labels[j + 1], cy = labels[j + 2], r = labels[j + 3], fs = r >= 110 ? 13 : 11.5, ly = cy - r * 0.84;
+      if (ly < 8 || ly > H - 8 || cx < 20 || cx > W - 20) continue;
+      const maxCh = Math.floor(1.085 * r / (fs * 0.56)); if (maxCh < 7) continue;
+      ctx.font = `600 ${fs}px "IBM Plex Sans", sans-serif`;
+      const txt = short(i, maxCh), w = ctx.measureText(txt).width, rc = [cx - w / 2 - 4, ly - fs / 2 - 3, cx + w / 2 + 4, ly + fs / 2 + 3];
+      if (placed.some(p => rc[0] < p[2] && rc[2] > p[0] && rc[1] < p[3] && rc[3] > p[1])) continue;
+      placed.push(rc); const bc = boxCol(i);
+      ctx.lineWidth = 4; ctx.strokeStyle = bc[0]; ctx.strokeText(txt, cx, ly);
+      ctx.fillStyle = i > ROOT && SYN[i].t === 'pool' ? C.pool : C.fg; ctx.fillText(txt, cx, ly);
+    }
+    const ring = (i, col, lw) => { if (i < 0 || i === ROOT) return; const r = Math.max(PR[i] * k, 1) + 2.5; ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(sx(i), sy(i), r, 0, TAU); if (r < 7) { ctx.moveTo(sx(i) + 12, sy(i)); ctx.arc(sx(i), sy(i), 12, 0, TAU); } ctx.stroke(); };
+    if (walk && walk.stops[walk.idx + 1] !== undefined) {     // where the walk goes next
+      const cu = walk.stops[walk.idx], nx = walk.stops[walk.idx + 1], rn = Math.max(PR[nx] * k, 2) + 4;
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath();
+      if (cu !== ROOT) edge(sx(cu), sy(cu), PR[cu] * k + 3, sx(nx), sy(nx), rn, true);
+      ctx.moveTo(sx(nx) + rn, sy(nx)); ctx.arc(sx(nx), sy(nx), rn, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (hover !== sel) ring(hover, C.fg, 1.4);
+    ring(sel, C.accent, 3);
+  }
+
+  // ---------- pointing
+  function pick(px, py, minR) {
+    const k = T.k; let i = ROOT, best = -1;
+    for (;;) {
+      if (Math.hypot(px - (PX[i] * k + T.x), py - (PY[i] * k + T.y)) > PR[i] * k) return best;
+      best = i; let next = -1;
+      for (const c of MKIDS[i]) { const r = PR[c] * k; if (r >= minR && Math.hypot(px - (PX[c] * k + T.x), py - (PY[c] * k + T.y)) <= r) { next = c; break; } }
+      if (next < 0) return best; i = next;
+    }
+  }
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('click', e => {
+    if (!PX) return; const [x, y] = at(e), i = pick(x, y, 9);
+    if (i < 0 || i === ROOT) { go(-1, true); return; }
+    go(i, MKIDS[i].length > 0 || PR[i] * T.k < 16);
+  });
+  cv.addEventListener('mousemove', e => {
+    if (!PX || e.buttons) { tip.hidden = true; return; }
+    const [x, y] = at(e), i = pick(x, y, 2.5), h = i === ROOT ? -1 : i;
+    if (h !== hover) { hover = h; request(); }
+    if (h < 0) { tip.hidden = true; return; }
+    const meta = [kindOf(h), owns(h), h < ROOT && IX.st[h] !== '-' ? STAT[IX.st[h]] : ''].filter(Boolean).join(' · ');
+    tip.innerHTML = `<b>${esc(short(h, 60))}</b>${h < ROOT ? `<br><code>${esc(IX.names[h])}</code>` : ''}${meta ? `<br>${esc(meta)}` : ''}`;
+    tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.max(4, Math.min(x + 14, W - tw - 4)) + 'px'; tip.style.top = (y + 18 + th > H ? Math.max(4, y - th - 10) : y + 18) + 'px';
+  });
+  cv.addEventListener('mouseleave', () => { tip.hidden = true; if (hover >= 0) { hover = -1; request(); } });
+  $('b-home').onclick = () => go(-1, true);
+  $('b-in').onclick = () => cvSel.transition().duration(220).call(zoom.scaleBy, 1.7);
+  $('b-out').onclick = () => cvSel.transition().duration(220).call(zoom.scaleBy, 1 / 1.7);
+  $('b-up').onclick = () => { if (sel >= 0 && sel !== ROOT) go(MPAR[sel] === ROOT ? -1 : MPAR[sel], true); };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-go]'); if (a) { e.preventDefault(); go(+a.dataset.go, true); return; }
+    const b = e.target.closest('button[data-list]'); if (b) { const L = LISTS[+b.dataset.list]; b.parentNode.innerHTML = L.list.map(i => chip(i, L.extra ? L.extra(i) : '')).join(''); return; }
+    if (!e.target.closest('.search')) $('hits').hidden = true;
+  });
+
+  // ---------- selection and its record
+  function route(first) {
+    if (!PX) return; const m = /^#d(\d+)$/.exec(location.hash || ''), i = m && byId.has(+m[1]) ? byId.get(+m[1]) : -1;
+    if (first === true) go(i, i >= 0, false); else if (i !== sel && (i >= 0 || location.hash === '#top' || !location.hash)) go(i, true);
+  }
+  async function rec(i) {
+    const c = Math.floor(i / IX.chunk);
+    if (!chunks[c]) chunks[c] = fetch('data/c' + String(c).padStart(3, '0') + '.json').then(r => r.json());
+    return (await chunks[c])[i];
+  }
+  function go(i, fly, anim) {
+    if (i === ROOT) i = -1; sel = i; selRec = null; const my = ++token;
+    if (walk) { const j = walk.pos.get(i < 0 ? ROOT : i); if (j !== undefined) walk.idx = j; walkUI(); }
+    const h = i >= 0 && i < ROOT ? '#d' + IX.ids[i] : '#top';
+    if ((location.hash || '#top') !== h) { try { history.replaceState(null, '', h); } catch (e) { location.hash = h; } }
+    if (fly) fit(i < 0 ? ROOT : i, anim !== false);
+    crumbs(); request();
+    if (i < 0) { intro(); return; }
+    if (i > ROOT) { group(i); return; }
+    rec(i).then(d => { if (my !== token) return; selRec = { i, d }; record(i, d); request(); });
+  }
+  function crumbs() {
+    const chain = []; for (let v = sel < 0 ? ROOT : sel; ; v = MPAR[v]) { chain.push(v); if (v === ROOT) break; }
+    $('crumbs').innerHTML = chain.reverse().map((v, q) => (q ? '<span class="sep">›</span>' : '') + (v === sel || (sel < 0 && v === ROOT) ? `<span>${esc(short(v, 38))}</span>`
+      : `<a href="${href(v)}" data-go="${v}" title="${esc(nm(v))}">${esc(short(v, 26))}</a>`)).join('');
+  }
+  const chip = (i, extra) => i > ROOT
+    ? `<a class="chip pool" href="#top" data-go="${i}">${esc(short(i, 60))}<small>${fmt(MKIDS[i].length)} parts</small></a>`
+    : `<a class="chip st-${IX.st[i]}${isT(i) ? '' : ' def'}${IX.titles[i] ? ' ttl' : ''}" href="${href(i)}" data-go="${i}" title="${esc(IX.names[i])}">${esc(short(i, 44))}${extra ? `<small>${extra}</small>` : ''}</a>`;
+  function chips(list, extra, cap) {
+    cap = cap || 30; if (!list.length) return '';
+    if (list.length <= cap) return `<div class="chips">${list.map(i => chip(i, extra ? extra(i) : '')).join('')}</div>`;
+    LISTS.push({ list, extra });
+    return `<div class="chips">${list.slice(0, cap).map(i => chip(i, extra ? extra(i) : '')).join('')}<button class="all" data-list="${LISTS.length - 1}">show all ${fmt(list.length)}</button></div>`;
+  }
+  const bySize = l => l.slice().sort((a, b) => OWN[b] - OWN[a]);
+  const cover = i => `<div class="cov"><i class="u" style="width:${100 * CU[i] / Math.max(CT[i], 1)}%"></i><i class="k" style="width:${100 * CK[i] / Math.max(CT[i], 1)}%"></i><i class="s" style="width:${100 * CS[i] / Math.max(CT[i], 1)}%"></i></div>`;
+  const put = H => { const d = $('detail'); d.innerHTML = walkBlock() + H.join(''); d.scrollTop = 0; };
+
+  function intro() {
+    LISTS = []; const marks = bySize(Object.keys(IX.titles).map(Number));
+    put([`<h2 class="serif">How to read the picture</h2><div class="read">
+      <p><b>A circle is a declaration.</b> Filled dots are single results and definitions. A circle with things inside is a result together with everything it owns.</p>
+      <p><b>Inside means owned.</b> A declaration is drawn inside the smallest result whose proof contains every use of it. Zooming in is following the proof down: ${fmt(ROOT)} declarations, ${DEP.reduce((a, b) => Math.max(a, b), 0)} circles deep at the deepest point.</p>
+      <p><b>Shared recursion.</b> What several branches use cannot sit inside one of them. It sits beside them, in the circle where they meet. At the widest levels the shared parts are gathered into dashed pink circles, one for each set of branches that share them, with a pink line from each of those branches.</p>
+      <p><b>Walk.</b> Press Walk to be led through the selected circle, stop by stop: the result first, then each part before the parts it relies on. The Detail slider sets how small a part still gets a stop.</p>
+      <p><b>Select anything</b> to see every place it is used (pink lines) and everything it reaches outside its own circle (blue lines). Its statement, the authors' comment and our notes appear here.</p>
+      <p><b>What is exact and what is ours.</b> Every link is read from the kernel export of the checked proof (lsernau/grh-lean, readable edition). Results are placed by result-to-result uses. Colours and notes record our own reading, checked by no expert.</p></div>`,
+      `<div class="keys"><span>Scroll or pinch: zoom</span><span>Drag: move</span><span>Click a circle: open it</span><span>Click outside: whole proof</span><span>While walking: ← → step, Esc ends</span></div>`,
+      `<div class="sec"><h3>Landmarks (the ${marks.length} results of the summary map)</h3>${chips(marks, owns, 60)}</div>`]);
+  }
+  function group(i) {
+    LISTS = []; const s = SYN[i], X = s.owner, mem = bySize(MKIDS[i]);
+    if (s.t === 'defs') { put([`<h2 class="serif">Definitions at the level of ${esc(short(X, 50))}</h2>`,
+      `<p class="own">${fmt(mem.length)} definitions, types and instances whose users are spread over several parts of <a href="${href(X)}" data-go="${X}">${esc(short(X, 50))}</a>, so they live at its level.</p>`, chips(mem, owns, 80)]); return; }
+    put([`<h2 class="serif">Shared sub-proofs</h2>`,
+      `<p class="own">${fmt(mem.length)} results, ${fmt(OWN[i])} declarations in all. ${s.s && s.s.length ? 'Each is used, directly or further down, by exactly these branches of'
+        : s.s ? 'Each is used inside' : 'Smaller groups of shared results, merged here. They live at the level of'} <a href="${href(X)}" data-go="${X}">${esc(short(X, 50))}</a>${s.s && !s.s.length ? ', but by none of its main branches' : ''}${s.s && s.s.length ? ', so no single branch owns them:' : '.'}</p>`,
+      s.s && s.s.length ? chips(s.s.map(b => s.br[b]), owns) : '',
+      `<div class="sec"><h3>Read so far</h3>${cover(i)}<p>${fmt(CU[i])} understood, ${fmt(CK[i])} outlined, ${fmt(CS[i])} stated, of ${fmt(CT[i])} results.</p></div>`,
+      `<div class="sec"><h3>The shared results, largest first</h3>${chips(mem, owns, 60)}</div>`]);
+  }
+  function record(i, d) {
+    LISTS = []; const H = [], mod = IX.mods[IX.mod[i]], p = OPAR[i], nu = d.ub.length, g = MP.G[i];
+    H.push(`<h2>${esc(IX.names[i])}</h2>`);
+    const tags = [`<span class="tag">${kindOf(i)}${/[A-Z]/.test(IX.kind[i]) ? ', generated by Lean' : ''}</span>`, `<span class="tag st-${IX.st[i]}">${STAT[IX.st[i]]}</span>`];
+    if (IX.titles[i]) tags.push(`<span class="tag">${esc(IX.titles[i])}</span>`);
+    if (mod && d.l) tags.push(`<span class="tag"><a href="https://github.com/lsernau/grh-lean/blob/${IX.commit}/grh/src/${mod.replace(/\./g, '/')}.lean#L${d.l}" target="_blank" rel="noopener">${esc(mod)} : ${d.l}</a></span>`);
+    tags.push(`<span class="tag">hg #${IX.ids[i]}</span>`);
+    H.push(`<div class="tags">${tags.join('')}</div>`);
+    H.push(`<p class="own">${nu <= 1 ? `Used in one place only, so it belongs to <a href="${href(p)}" data-go="${p}">${esc(short(p, 50))}</a>.`
+      : `Shared: used by ${fmt(nu)} declarations. All of them lie inside <a href="${href(p)}" data-go="${p}">${esc(short(p, 50))}</a> and no smaller result contains them all, so it lives at that level.`}</p>`);
+    if (d.d) H.push(`<div class="sec"><h3>Authors' comment</h3><div class="doc">${esc(d.d.replace(/\*\*/g, '').replace(/`/g, ''))}</div></div>`);
+    if (d.s) H.push(`<div class="sec"><h3>Lean statement</h3><pre>${esc(d.s)}</pre></div>`);
+    if (d.n) H.push(`<div class="sec"><h3>Our notes</h3>${d.n.slice().reverse().map(x => `<div class="note"><b>${esc(x[0])}</b> <small>${esc(x[1])} · ${esc(x[2])}</small><br>${esc(x[3])}</div>`).join('')}</div>`);
+    const kids = []; for (let c = 0; c < ROOT; c++) if (OPAR[c] === i) kids.push(c);
+    if (kids.length) {
+      const tp = bySize(kids.filter(isT)), vp = bySize(kids.filter(c => !isT(c)));
+      H.push(`<div class="sec"><h3>What it owns</h3><p>${fmt(OWN[i])} declarations are used only inside this proof (${fmt(CT[i] - (isT(i) ? 1 : 0))} results). Read so far, this one included: ${fmt(CU[i])} understood, ${fmt(CK[i])} outlined, ${fmt(CS[i])} stated.</p>${cover(i)}
+        ${g ? `<p>A wide level: ${fmt(tp.length)} results sit directly in it. Its main branches:</p>${chips(g.br, owns)}<p style="margin-top:8px">Shared between those branches:</p>${chips(g.ids, null, 20)}`
+          : tp.length ? `<p>Results one level down (${fmt(tp.length)}):</p>${chips(tp, owns)}` : ''}
+        ${vp.length ? `<p style="margin-top:8px">Definitions that live at this level (${fmt(vp.length)}):</p>${chips(vp, owns, 16)}` : ''}</div>`);
+    }
+    const out = bySize(d.u.filter(w => isT(w) && OPAR[w] !== i)), uOwn = bySize(d.u.filter(w => isT(w) && OPAR[w] === i)), uDef = d.u.filter(w => !isT(w));
+    if (d.u.length || d.x) H.push(`<div class="sec"><h3>Uses directly</h3>
+      ${uOwn.length ? `<p>Results it owns (${uOwn.length}):</p>${chips(uOwn, owns)}` : ''}
+      ${out.length ? `<p style="margin-top:8px">Shared results that live elsewhere (${out.length}), with the place each lives in:</p>${chips(out, w => 'in ' + short(OPAR[w], 20))}` : ''}
+      ${uDef.length ? `<p style="margin-top:8px">Definitions and instances (${uDef.length}):</p>${chips(uDef, null, 16)}` : ''}
+      ${d.x ? `<p style="margin-top:8px">Plus ${fmt(d.x)} declarations of Mathlib and Lean, which are outside this map.</p>` : ''}</div>`);
+    if (nu) H.push(`<div class="sec"><h3>Used by (${fmt(nu)})</h3>${chips(d.ub.slice().sort((a, b) => (isT(b) - isT(a)) || (OWN[b] - OWN[a])), null, 30)}</div>`);
+    put(H);
+  }
+
+  // ---------- walking: the parts of a circle in reading order, as deep as the detail setting asks
+  function ordered(X) {                       // children of X: a part comes before the parts it uses; larger first otherwise
+    let o = ORD.get(X); if (o) return o;
+    const kids = MKIDS[X].slice().sort((a, b) => OWN[b] - OWN[a]), L = MP.L[X > ROOT ? SYN[X].owner : X];
+    o = kids;
+    if (L && kids.length > 1) {
+      const at = new Map(kids.map((c, j) => [c, j])), indeg = new Int32Array(kids.length), out = kids.map(() => []), done = new Uint8Array(kids.length);
+      const up = a => MPAR[a] === X ? a : MPAR[MPAR[a]] === X ? MPAR[a] : -1;
+      for (let j = 0; j < L.length; j += 2) { const a = at.get(up(L[j])), b = at.get(up(L[j + 1])); if (a === undefined || b === undefined || a === b) continue; out[a].push(b); indeg[b]++; }
+      o = [];
+      for (let n = 0; n < kids.length; n++) {
+        let p = -1; for (let j = 0; j < kids.length; j++) if (!done[j] && !indeg[j]) { p = j; break; }
+        if (p < 0) for (let j = 0; j < kids.length; j++) if (!done[j]) { p = j; break; }      // a cycle between groups: take the largest
+        done[p] = 1; o.push(kids[p]); for (const b of out[p]) indeg[b]--;
+      }
+    }
+    ORD.set(X, o); return o;
+  }
+  function buildWalk() {
+    const st = walk.start, d = walk.detail, all = d === 6, marks = d >= 2 && d <= 4;
+    const min = d >= 5 ? 1 : Math.max(1, Math.ceil((OWN[st] + 1) / WDIV[d - 1])), stops = [], stack = [st];
+    while (stack.length) {
+      const i = stack.pop();
+      if (i === st || all || OWN[i] >= min || (marks && i < ROOT && IX.titles[i])) stops.push(i);
+      if (!MKIDS[i].length || (!all && OWN[i] < min && !(marks && HASM[i]))) continue;
+      const o = ordered(i); for (let j = o.length - 1; j >= 0; j--) stack.push(o[j]);
+    }
+    walk.stops = stops; walk.min = min; walk.pos = new Map(stops.map((v, j) => [v, j]));
+  }
+  function walkUI() {
+    const w = $('walk'); $('b-walk').textContent = walk ? 'Walk from here' : 'Walk';
+    if (!walk) { w.hidden = true; return; } w.hidden = false;
+    const n = walk.stops.length, i = walk.idx, cu = walk.stops[i], nx = walk.stops[i + 1], d = walk.detail;
+    $('w-pos').textContent = `Stop ${fmt(i + 1)} of ${fmt(n)}`; $('w-prev').disabled = i === 0; $('w-next').disabled = i >= n - 1;
+    $('w-play').textContent = walk.timer ? 'Pause' : 'Play'; $('w-detail').value = d;
+    $('w-rule').textContent = `${d} of 6, ${WNAME[d - 1]}: ` + (d === 6 ? 'every circle' : d === 5 ? 'every circle that owns something' : `circles owning at least ${fmt(walk.min)}${d >= 2 ? ', and the landmarks' : ''}`);
+    let line = `Walking through <b>${esc(short(walk.start, 40))}</b>. `;
+    if (nx === undefined) line += 'This is the last stop.';
+    else {
+      const a = `<a href="${href(nx)}" data-go="${nx}">${esc(short(nx, 44))}</a>`;
+      if (inside(nx, cu)) line += `Next: down into ${a}.`;
+      else { let c = MPAR[cu]; while (!inside(nx, c)) c = MPAR[c];
+        line += c === MPAR[cu] ? `Next: ${a}, the next part of ${esc(short(c, 30))}.` : `Next: back up to ${esc(short(c, 30))}, then ${a}.`; }
+    }
+    $('w-line').innerHTML = line;
+  }
+  function walkBlock() {
+    if (!walk) return ''; const n = walk.stops.length, i = walk.idx, a = Math.max(0, i - 3), b = Math.min(n, i + 9), d0 = DEP[walk.start], rows = [];
+    if (a > 0) rows.push(`<li class="gap">… ${fmt(a)} earlier</li>`);
+    for (let j = a; j < b; j++) { const s = walk.stops[j];
+      rows.push(`<li class="${j === i ? 'cur' : ''}" style="padding-left:${Math.min(DEP[s] - d0, 9) * 10}px"><a href="${href(s)}" data-go="${s}" title="${esc(nm(s))}">${j === i ? '▸ ' : ''}${esc(short(s, 40))}</a>${OWN[s] ? `<small>owns ${fmt(OWN[s])}</small>` : ''}</li>`); }
+    if (b < n) rows.push(`<li class="gap">… ${fmt(n - b)} more</li>`);
+    return `<div class="sec walkout"><h3>Walk · stop ${fmt(i + 1)} of ${fmt(n)}</h3><ol>${rows.join('')}</ol></div>`;
+  }
+  function pause() { if (walk && walk.timer) { clearInterval(walk.timer); walk.timer = null; walkUI(); } }
+  function step(d) {
+    if (!walk) return; const j = walk.idx + d; if (j < 0 || j >= walk.stops.length) { pause(); return; }
+    walk.idx = j; const s = walk.stops[j]; go(s === ROOT ? -1 : s, true);
+  }
+  function startWalk() {
+    if (!PX) return; let s = sel < 0 ? ROOT : sel; if (!MKIDS[s].length) s = MPAR[s];
+    const d = walk ? walk.detail : 2; pause(); walk = { start: s, detail: d, idx: 0, timer: null, stops: [], pos: new Map(), min: 1 };
+    buildWalk(); go(s === ROOT ? -1 : s, true);
+  }
+  function endWalk() { pause(); walk = null; walkUI(); const o = document.querySelector('.walkout'); if (o) o.remove(); request(); }
+  $('b-walk').onclick = startWalk; $('w-end').onclick = endWalk;
+  $('w-next').onclick = () => step(1); $('w-prev').onclick = () => step(-1);
+  $('w-play').onclick = () => {
+    if (!walk) return; if (walk.timer) { pause(); return; }
+    if (walk.idx >= walk.stops.length - 1) { walk.idx = 0; go(walk.start === ROOT ? -1 : walk.start, true); } else step(1);
+    walk.timer = setInterval(() => { if (walk.idx >= walk.stops.length - 1) pause(); else step(1); }, 4200); walkUI();
+  };
+  $('w-detail').addEventListener('input', e => {
+    if (!walk) return; const cur = walk.stops[walk.idx]; walk.detail = +e.target.value; buildWalk();
+    let c = cur; while (!walk.pos.has(c)) c = MPAR[c];
+    walk.idx = walk.pos.get(c); go(c === ROOT ? -1 : c, c !== cur);
+  });
+  cv.addEventListener('pointerdown', pause);
+  document.addEventListener('keydown', e => {
+    if (!walk || e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea'))) return;
+    if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } else if (e.key === 'Escape') endWalk();
+  });
+
+  // ---------- search by name
+  const q = $('q'), hits = $('hits');
+  q.addEventListener('input', () => {
+    const s = q.value.trim().toLowerCase(); if (!PX || s.length < 2) { hits.hidden = true; return; }
+    if (!lower) lower = IX.names.map(x => x.toLowerCase());
+    const out = []; for (let i = 0; i < ROOT && out.length < 400; i++) if (lower[i].includes(s) || (IX.titles[i] && IX.titles[i].toLowerCase().includes(s))) out.push(i);
+    out.sort((a, b) => IX.names[a].length - IX.names[b].length);
+    hits.innerHTML = out.slice(0, 30).map(i => `<a href="${href(i)}" data-go="${i}">${esc(IX.names[i])} <small>${kindOf(i)}${OWN[i] ? ' · owns ' + fmt(OWN[i]) : ''}</small></a>`).join('') || '<a>No declaration with that name.</a>';
+    hits.hidden = false;
+  });
+  hits.addEventListener('click', () => { hits.hidden = true; q.value = ''; });
+  boot();
+})();
+</script>
+</body>
+</html>
