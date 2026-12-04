@@ -133,8 +133,8 @@ body { margin: 0; }
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>The whole proof in one picture</h1>
-      <p class="lede" id="lede">Every declaration of the short Lean proof of the Riemann hypothesis, drawn inside the result that owns it.</p>
+      <h1>Atlas of the Proof of the Riemann Hypothesis</h1>
+      <p class="lede" id="lede">The whole short Lean proof in one picture: every declaration drawn inside the result that owns it.</p>
     </div>
     <div class="search">
       <input id="q" type="search" placeholder="Find a result or definition by name" autocomplete="off" aria-label="Find a declaration by name">
@@ -256,7 +256,7 @@ body { margin: 0; }
     PX = new Float64Array(NT); PY = new Float64Array(NT); PR = new Float64Array(NT); DEP = new Int16Array(NT);
     let leafR = 1; hier.each(d => { PX[d.data] = d.x; PY[d.data] = d.y; PR[d.data] = d.r; DEP[d.data] = d.depth; if (!d.children) leafR = d.r; });
     kMax = 150 / leafR;
-    $('lede').textContent = `Every declaration of the short Lean proof of the Riemann hypothesis: ${fmt(ROOT)} circles, of which ${fmt(CT[ROOT])} are results. A circle sits inside the result that owns it. Read so far: ${fmt(CU[ROOT])} understood, ${fmt(CK[ROOT])} outlined, ${fmt(CS[ROOT])} stated.`;
+    $('lede').textContent = `The whole short Lean proof in one picture: ${fmt(ROOT)} declarations as circles, of which ${fmt(CT[ROOT])} are results. A circle sits inside the result that owns it. Read so far: ${fmt(CU[ROOT])} understood, ${fmt(CK[ROOT])} outlined, ${fmt(CS[ROOT])} stated.`;
     readTheme();
     zoom = d3.zoom().on('zoom', e => { T = e.transform; tip.hidden = true; request(); });
     cvSel = d3.select(cv).call(zoom).on('dblclick.zoom', null);
